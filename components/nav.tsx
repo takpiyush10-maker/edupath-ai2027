@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const links = [
   { href: "/dashboard", label: "Dashboard" },
@@ -16,40 +17,49 @@ export function NavBar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="border-b border-zinc-200 dark:border-zinc-800">
+    <header className="sticky top-0 z-50 border-b border-zinc-200 bg-background/90 backdrop-blur-sm dark:border-zinc-800">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4"
+        className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3"
       >
-        <Link href="/" className="font-semibold tracking-tight">
-          EduPath AI
+        <Link href="/" className="text-lg font-bold tracking-tight">
+          EduPath AI 🎓
         </Link>
 
-        <button
-          aria-expanded={open}
-          aria-label="Toggle menu"
-          onClick={() => setOpen(!open)}
-          className="rounded-lg border border-zinc-300 px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden dark:border-zinc-700"
-        >
-          Menu
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            aria-expanded={open}
+            aria-label="Toggle menu"
+            onClick={() => setOpen(!open)}
+            className="rounded-lg border border-zinc-300 px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden dark:border-zinc-700"
+          >
+            ☰
+          </button>
 
-        <ul
-          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-2 border-b border-zinc-200 bg-background p-4 sm:static sm:flex sm:flex-row sm:gap-6 sm:border-0 sm:p-0 dark:border-zinc-800`}
-        >
-          {links.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                onClick={() => setOpen(false)}
-                aria-current={pathname === link.href ? "page" : undefined}
-                className="text-sm font-medium text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 hover:text-foreground dark:text-zinc-300"
-              >
-                {link.label}
-              </Link>
+          <ul
+            className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-2 border-b border-zinc-200 bg-background p-4 sm:static sm:flex sm:flex-row sm:items-center sm:gap-5 sm:border-0 sm:p-0 dark:border-zinc-800`}
+          >
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === link.href ? "page" : undefined}
+                  className={`text-sm font-medium transition-colors hover:text-foreground ${
+                    pathname === link.href
+                      ? "text-foreground"
+                      : "text-zinc-500 dark:text-zinc-400"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <ThemeToggle />
             </li>
-          ))}
-        </ul>
+          </ul>
+        </div>
       </nav>
     </header>
   );
