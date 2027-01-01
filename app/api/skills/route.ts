@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { skillInputSchema } from "@/lib/validation/schemas";
-import { listSkills, replaceSkills } from "@/lib/data/store";
+import { listSkills, replaceSkills } from "@/lib/data";
 import { jsonError, requireUserId } from "@/lib/api";
 
 const bodySchema = z.object({ skills: z.array(skillInputSchema).max(50) });

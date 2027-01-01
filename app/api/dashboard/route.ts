@@ -2,7 +2,7 @@ import {
   getProfile,
   listSkills,
   listRoadmaps,
-} from "@/lib/data/store";
+} from "@/lib/data";
 import { computeGapsForUser } from "@/lib/data/gaps";
 import { requireUserId } from "@/lib/api";
 

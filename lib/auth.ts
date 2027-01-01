@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { backendEnabled, getBackendUser } from "@/lib/backend";
 import { findUserById, findUserByEmail } from "@/lib/data/store";
 
 export const SESSION_COOKIE = "edupath_uid";
 
-// DEV-ONLY auth shim. Amplify Gen 3 managed auth replaces signup/login
-// and this file keeps only session reading once the backend exists.
-// Passwords here are salted SHA-256, acceptable only because this store
-// is in-memory and never leaves the local machine.
+// Dev-only password shim: used only when the Amplify backend is absent.
+// With the backend, users live in managed auth and /api/auth proxies it.
 
 export function hashPassword(password: string, salt?: string) {
   const useSalt = salt ?? randomBytes(16).toString("hex");
@@ -18,6 +17,10 @@ export function hashPassword(password: string, salt?: string) {
 }
 
 export async function getSessionUserId(): Promise<string | null> {
+  if (backendEnabled()) {
+    const user = await getBackendUser();
+    return user?.id ?? null;
+  }
   const store = await cookies();
   const userId = store.get(SESSION_COOKIE)?.value;
   if (!userId) return null;

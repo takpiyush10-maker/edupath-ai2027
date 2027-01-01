@@ -1,4 +1,4 @@
-import { listTemplates } from "@/lib/data/store";
+import { listTemplates } from "@/lib/data";
 
 export async function GET() {
   const templates = await listTemplates();

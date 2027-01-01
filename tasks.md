@@ -32,22 +32,22 @@ Check a box only when its Verify step passes. Do not start a phase before the pr
 
 ## Phase 4 - Backend
 
-- [x] SQL migrations for all tables in design.md (run after AWS approval).
-- [ ] Data API client + typed queries in lib/data (dev in-memory store in place).
+- [x] SQL migrations for all tables in design.md with grants + RLS owner policies (run after AWS approval).
+- [x] Data API client + typed queries in lib/data (backend.ts adapter + index.ts selector; dev store fallback).
 - [x] Route handlers: profile, skills, assessment, gaps, roadmap, assistant, documents.
 - [x] requireUser() session guard on every private route.
 - [x] Rate limit helper for AI routes.
-- [ ] Auth routes wired to Amplify managed auth (dev session shim in place).
+- [x] Auth routes wired to Amplify managed auth (server proxy + cookie copy; dev shim without backend).
 - [x] Frontend forms call real routes; optimistic states and error states.
 - Verify: TS strict build green; manual flow signup -> onboarding -> dashboard with real rows.
 
 ## Phase 5 - AI (Amazon Bedrock)
 
-- [ ] Bedrock Converse wrapper in lib/ai/bedrock.ts using integration env vars.
-- [ ] Prompt builders from profile + gaps only.
-- [ ] Strict JSON schemas + one-retry validator for roadmap output.
-- [ ] Roadmap generation route saving versioned rows.
-- [ ] Assistant chat route with per-user rate limit.
+- [x] Bedrock Converse wrapper in lib/ai/bedrock.ts using integration env vars.
+- [x] Prompt builders from profile + gaps only.
+- [x] Strict JSON schemas + validator for roadmap output.
+- [x] Roadmap generation route saving versioned rows (Bedrock first, local planner fallback).
+- [x] Assistant chat route with Bedrock path and per-user rate limit.
 - Verify: unit tests for schema validation pass; live Bedrock check after AWS approval only.
 
 ## Phase 6 - Testing

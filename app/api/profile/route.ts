@@ -1,5 +1,5 @@
 import { careerSchema, profileSchema } from "@/lib/validation/schemas";
-import { getProfile, saveProfile } from "@/lib/data/store";
+import { getProfile, saveProfile } from "@/lib/data";
 import { jsonError, requireUserId } from "@/lib/api";
 
 export async function GET() {

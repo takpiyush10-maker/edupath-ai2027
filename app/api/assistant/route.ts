@@ -1,11 +1,13 @@
 import { assistantMessageSchema } from "@/lib/validation/schemas";
 import { allow } from "@/lib/ratelimit";
-import { computeGapsForUser } from "@/lib/data/gaps";
+import { computeGapsForUser, primaryCareerTitle } from "@/lib/data/gaps";
+import { getProfile } from "@/lib/data";
+import { askBedrock, bedrockEnabled } from "@/lib/ai/bedrock";
 import { jsonError, requireUserId } from "@/lib/api";
 
-// DEV assistant: deterministic answer from the user's own gap data.
-// Phase 5 replaces the reply body with a Bedrock Converse call that
-// uses the same validated input and the same rate limit.
+// Assistant: Bedrock answer when the integration is enabled, otherwise a
+// deterministic reply from the user's own gap data. Same validation and
+// rate limit on both paths.
 
 export async function POST(request: Request) {
   const guard = await requireUserId();
@@ -27,6 +29,22 @@ export async function POST(request: Request) {
       (gap) =>
         `${gap.name} (${gap.status}, needs level ${gap.requiredLevel})`
     );
+
+  if (bedrockEnabled()) {
+    const profile = await getProfile(guard.userId);
+    const careerTitle = profile
+      ? await primaryCareerTitle(profile.careerKeys)
+      : "their target career";
+    const prompt = [
+      "You are a friendly career coach for students.",
+      "Answer in at most 120 words, plain text, no markdown.",
+      `Student gaps: ${JSON.stringify(gaps.slice(0, 8))}.`,
+      `Target career: ${careerTitle}.`,
+      `Student question: ${parsed.data.message}`,
+    ].join("\n");
+    const reply = await askBedrock(prompt);
+    if (reply) return Response.json({ reply, source: "bedrock" });
+  }
 
   const reply =
     focus.length > 0

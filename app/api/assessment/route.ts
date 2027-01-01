@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assessmentAnswerSchema } from "@/lib/validation/schemas";
-import { listSkills, setAssessedLevels } from "@/lib/data/store";
+import { listSkills, setAssessedLevels } from "@/lib/data";
 import { jsonError, requireUserId } from "@/lib/api";
 import type { SkillLevel } from "@/types";
 

@@ -4,7 +4,7 @@ import {
   getProfile,
   getTemplate,
   listSkills,
-} from "@/lib/data/store";
+} from "@/lib/data";
 
 function mergeGaps(gapLists: SkillGap[][]): SkillGap[] {
   const byName = new Map<string, SkillGap>();

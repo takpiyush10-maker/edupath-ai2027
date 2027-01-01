@@ -5,11 +5,13 @@ import {
   listRoadmaps,
   saveRoadmap,
   updateStepStatus,
-} from "@/lib/data/store";
+} from "@/lib/data";
 import { computeGapsForUser, primaryCareerTitle } from "@/lib/data/gaps";
+import { aiRoadmapSchema } from "@/lib/validation/schemas";
+import { askBedrock, bedrockEnabled, extractJson } from "@/lib/ai/bedrock";
 import { jsonError, requireUserId } from "@/lib/api";
 
-function buildSteps(
+function buildLocalSteps(
   careerTitle: string,
   gaps: {
     name: string;
@@ -56,6 +58,56 @@ function buildSteps(
   });
 }
 
+function roadmapPrompt(
+  careerTitle: string,
+  gaps: {
+    name: string;
+    status: string;
+    currentLevel: number;
+    requiredLevel: number;
+  }[],
+  profile: { educationLevel: string; fieldOfStudy: string } | null
+): string {
+  return [
+    "You build personalized learning roadmaps for students.",
+    "Return ONLY valid JSON, no prose, no markdown fences.",
+    'Shape: {"careerKey": string, "steps": [{"stepNo": number starting at 1, "title": string, "kind": "course"|"project"|"resource"|"cert", "description": string, "resource": optional URL, "estimateWeeks": optional number 1-24}]}.',
+    "Use at most 30 steps. Order steps by dependency.",
+    "Student profile:",
+    JSON.stringify(profile),
+    `Target career: ${careerTitle}`,
+    "Skill gaps to close:",
+    JSON.stringify(gaps),
+  ].join("\n");
+}
+
+async function buildBedrockSteps(
+  careerTitle: string,
+  gaps: Parameters<typeof buildLocalSteps>[1],
+  profile: { educationLevel: string; fieldOfStudy: string } | null
+): Promise<{ steps: RoadmapStep[]; source: "bedrock" | "local" } | null> {
+  if (!bedrockEnabled()) return null;
+  const reply = await askBedrock(roadmapPrompt(careerTitle, gaps, profile));
+  if (!reply) return null;
+  const parsedJson = extractJson(reply);
+  const validated = aiRoadmapSchema.safeParse(parsedJson);
+  if (!validated.success) return null;
+  return {
+    source: "bedrock",
+    steps: validated.data.steps.map((step, index) => ({
+      stepNo: step.stepNo || index + 1,
+      title: step.title,
+      kind: step.kind,
+      status: "todo",
+      detail: {
+        description: step.description,
+        resource: step.resource,
+        estimateWeeks: step.estimateWeeks,
+      },
+    })),
+  };
+}
+
 export async function GET() {
   const guard = await requireUserId();
   if ("response" in guard) return guard.response;
@@ -80,19 +132,22 @@ export async function POST() {
   const profile = await getProfile(guard.userId);
   if (!profile) return jsonError(404, "Finish onboarding first.");
 
-  const result = await computeGapsForUser(guard.userId);
-  if (result.gaps.length === 0) {
+  const { gaps } = await computeGapsForUser(guard.userId);
+  if (gaps.length === 0) {
     return Response.json({ roadmap: null, message: "No gaps found yet." });
   }
 
-  const steps = buildSteps(
-    await primaryCareerTitle(profile.careerKeys),
-    result.gaps
-  );
+  const careerTitle = await primaryCareerTitle(profile.careerKeys);
+  const ai =
+    (await buildBedrockSteps(careerTitle, gaps, {
+      educationLevel: profile.educationLevel,
+      fieldOfStudy: profile.fieldOfStudy,
+    })) ?? null;
+
+  const steps = ai?.steps ?? buildLocalSteps(careerTitle, gaps);
   const roadmap = await saveRoadmap(guard.userId, {
     careerKey: profile.careerKeys[0],
-    // Bedrock generation lands in Phase 5; local planner until then.
-    source: "local",
+    source: ai?.source ?? "local",
     steps,
   });
   return Response.json({ roadmap });
