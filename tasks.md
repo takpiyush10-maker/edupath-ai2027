@@ -62,10 +62,10 @@ Check a box only when its Verify step passes. Do not start a phase before the pr
 
 ## Phase 7 - GitHub readiness
 
-- [ ] README: setup, env var table, scripts, deploy notes.
-- [ ] .gitignore covers .env*, node_modules, .next.
-- [ ] Secrets scan of repo before first push (no key-shaped strings).
-- [ ] Initial commit(s) with clear messages.
+- [x] README: setup, env var table, scripts, deploy notes.
+- [x] .gitignore covers .env*, node_modules, .next.
+- [x] Secrets scan of repo before first push (no key-shaped strings).
+- [x] Initial commit(s) with clear messages (repo root fixed at project level).
 - Verify: `git log` clean; grep finds no secrets.
 
 ## Phase 8 - AWS deployment (GATED)
