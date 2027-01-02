@@ -15,12 +15,6 @@ interface RoadmapData {
   history: { id: string; version: number; source: string }[];
 }
 
-const STATUS_FLOW: Record<RoadmapStep["status"], RoadmapStep["status"]> = {
-  todo: "doing",
-  doing: "done",
-  done: "todo",
-};
-
 async function fetchRoadmap(): Promise<RoadmapData | null> {
   const response = await fetch("/api/roadmap");
   if (!response.ok) return null;
@@ -57,16 +51,16 @@ export default function RoadmapPage() {
     await reload();
   }
 
-  async function advance(step: RoadmapStep) {
+  async function advance(step: RoadmapStep & { itemId?: string }) {
     if (!data?.roadmap) return;
-    const next = STATUS_FLOW[step.status];
+    const nextDone = step.status !== "done";
     await fetch("/api/roadmap", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         roadmapId: data.roadmap.id,
-        stepNo: step.stepNo,
-        status: next,
+        itemId: step.itemId ?? step.stepNo.toString(),
+        done: nextDone,
       }),
     });
     await reload();
@@ -110,7 +104,7 @@ export default function RoadmapPage() {
                 </p>
                 <div className="mt-3">
                   <Button onClick={() => void advance(step)}>
-                    Mark as {STATUS_FLOW[step.status]}
+                    {step.status === "done" ? "Mark as todo" : "Mark as done"}
                   </Button>
                 </div>
               </Card>

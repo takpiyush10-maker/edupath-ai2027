@@ -114,13 +114,36 @@ export async function GET() {
 
   const roadmaps = await listRoadmaps(guard.userId);
   const latest = roadmaps[roadmaps.length - 1] ?? null;
+
+  // Normalize Prisma items → frontend RoadmapStep shape
+  function normalizeRoadmap(r: typeof latest) {
+    if (!r) return null;
+    const raw = r as unknown as {
+      id: string; careerKey: string; source: string;
+      items?: { id: string; title: string; description: string; type: string; done: boolean; order: number }[];
+    };
+    return {
+      id: raw.id,
+      careerKey: raw.careerKey,
+      source: raw.source,
+      version: 1,
+      steps: (raw.items ?? []).map((item, i) => ({
+        stepNo: item.order + 1 || i + 1,
+        itemId: item.id,
+        title: item.title,
+        kind: item.type ?? "course",
+        status: item.done ? "done" : "todo",
+        detail: { description: item.description, resource: "", estimateWeeks: undefined },
+      })),
+    };
+  }
+
   return Response.json({
-    roadmap: latest,
-    history: roadmaps.map((r) => ({
-      id: r.id,
-      careerKey: r.careerKey,
-      source: r.source,
-    })),
+    roadmap: normalizeRoadmap(latest),
+    history: roadmaps.map((r) => {
+      const raw = r as unknown as { id: string; careerKey: string; source: string };
+      return { id: raw.id, careerKey: raw.careerKey, source: raw.source };
+    }),
   });
 }
 
