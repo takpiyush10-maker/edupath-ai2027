@@ -96,7 +96,8 @@ export async function saveAssessment(
   score: number
 ) {
   return db.assessment.create({
-    data: { userId, answers: answers as Parameters<typeof db.assessment.create>[0]["data"]["answers"], score },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    data: { userId, answers: answers as any, score },
   });
 }
 
