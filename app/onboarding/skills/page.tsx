@@ -22,11 +22,12 @@ export default function SkillsPage() {
       }
       if (response.ok) {
         const body = await response.json();
+        // API returns {skillKey, level} — map to SkillInput shape for the picker
         setSkills(
-          (body.skills ?? []).map((skill: SkillInput) => ({
-            name: skill.name,
-            category: skill.category,
-            selfLevel: skill.selfLevel,
+          (body.skills ?? []).map((s: { skillKey: string; level: number }) => ({
+            name: s.skillKey,
+            category: "technical" as const,
+            selfLevel: s.level as SkillInput["selfLevel"],
           }))
         );
       }
@@ -40,20 +41,35 @@ export default function SkillsPage() {
         <>
           <SkillPicker skills={skills} onChange={setSkills} />
           {error ? (
-            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+            <p
+              role="alert"
+              style={{
+                marginTop: "12px",
+                padding: "10px 16px",
+                borderRadius: "10px",
+                background: "color-mix(in srgb, var(--danger) 12%, transparent)",
+                color: "var(--danger)",
+                fontSize: "0.88rem",
+              }}
+            >
               {error}
             </p>
           ) : null}
-          <div className="mt-6">
+          <div style={{ marginTop: "1.5rem" }}>
             <Button
               disabled={busy || skills.length === 0}
               onClick={async () => {
                 setBusy(true);
                 setError(null);
+                // Translate picker shape → API shape {skillKey, level}
+                const payload = skills.map((s) => ({
+                  skillKey: s.name,
+                  level: s.selfLevel,
+                }));
                 const response = await fetch("/api/skills", {
                   method: "PUT",
                   headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ skills }),
+                  body: JSON.stringify({ skills: payload }),
                 });
                 setBusy(false);
                 if (response.status === 401) {
@@ -72,7 +88,7 @@ export default function SkillsPage() {
           </div>
         </>
       ) : (
-        <p className="p-4 text-sm">Loading…</p>
+        <p style={{ padding: "1rem", fontSize: "0.9rem" }}>Loading…</p>
       )}
     </Card>
   );
