@@ -1,216 +1,237 @@
-// DEV data layer. In-memory, resets on restart, single process only.
-// The Amplify Gen 3 Data API adapter implements the same function
-// signatures (see lib/data/queries.ts) after backend approval.
-// Nothing here talks to AWS.
+/**
+ * Prisma-backed data store.
+ * Replaces the old in-memory store — data persists across restarts.
+ */
+import { db } from "@/lib/db";
+import { createHash, randomBytes } from "node:crypto";
 
-import type {
-  CareerTemplate,
-  RoadmapStep,
-  SkillLevel,
-} from "@/types";
-import type { ProfileInput, SkillInput } from "@/lib/validation/schemas";
+// ── Users ──────────────────────────────────────────────────────────────────
 
-export interface StoredUser {
-  id: string;
+export async function findUserByEmail(email: string) {
+  return db.user.findUnique({ where: { email } });
+}
+
+export async function findUserById(id: string) {
+  return db.user.findUnique({ where: { id } });
+}
+
+export async function createUser({
+  email,
+  password,
+}: {
   email: string;
-  name: string;
-  salt: string;
-  passwordHash: string;
+  name?: string;
+  password?: string;
+  salt?: string;
+  passwordHash?: string;
+}) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = createHash("sha256")
+    .update(`${salt}:${password ?? ""}`)
+    .digest("hex");
+  return db.user.create({
+    data: { email, password: `${salt}:${hash}` },
+  });
 }
 
-export interface StoredProfile extends ProfileInput {
-  careerKeys: string[];
+export async function verifyPassword(userId: string, password: string): Promise<boolean> {
+  const user = await db.user.findUnique({ where: { id: userId } });
+  if (!user) return false;
+  const [salt, hash] = user.password.split(":");
+  const check = createHash("sha256").update(`${salt}:${password}`).digest("hex");
+  return check === hash;
 }
 
-export interface StoredSkill {
-  name: string;
-  category: "technical" | "soft";
-  selfLevel: SkillLevel;
-  assessedLevel: SkillLevel | null;
-}
+// ── Profile ────────────────────────────────────────────────────────────────
 
-export interface StoredRoadmap {
-  id: string;
-  careerKey: string;
-  version: number;
-  source: "local" | "bedrock";
-  steps: RoadmapStep[];
-}
-
-const users = new Map<string, StoredUser>();
-const profiles = new Map<string, StoredProfile>();
-const skills = new Map<string, StoredSkill[]>();
-const roadmaps = new Map<string, StoredRoadmap[]>();
-
-let idCounter = 0;
-const nextId = () => `id_${++idCounter}`;
-
-// ---- career templates (seed data) ----
-
-const templates: CareerTemplate[] = [
-  {
-    careerKey: "frontend_developer",
-    title: "Frontend Developer",
-    requiredSkills: [
-      { name: "JavaScript", category: "technical", minLevel: 4, why: "Core language of the web." },
-      { name: "Git", category: "technical", minLevel: 3, why: "Every team uses version control." },
-      { name: "Problem Solving", category: "soft", minLevel: 3, why: "Bugs need clear thinking." },
-      { name: "Communication", category: "soft", minLevel: 3, why: "You explain choices to the team." },
-    ],
-  },
-  {
-    careerKey: "data_analyst",
-    title: "Data Analyst",
-    requiredSkills: [
-      { name: "SQL", category: "technical", minLevel: 4, why: "Analysts live in queries." },
-      { name: "Python", category: "technical", minLevel: 3, why: "Used for cleaning and charts." },
-      { name: "Data Analysis", category: "technical", minLevel: 4, why: "The job itself." },
-      { name: "Teamwork", category: "soft", minLevel: 3, why: "Findings go to others." },
-    ],
-  },
-  {
-    careerKey: "backend_developer",
-    title: "Backend Developer",
-    requiredSkills: [
-      { name: "Python", category: "technical", minLevel: 4, why: "Servers and scripts." },
-      { name: "SQL", category: "technical", minLevel: 4, why: "Data lives in databases." },
-      { name: "Git", category: "technical", minLevel: 3, why: "Version control daily." },
-      { name: "Time Management", category: "soft", minLevel: 3, why: "Deadlines matter." },
-    ],
-  },
-];
-
-export async function listTemplates(): Promise<CareerTemplate[]> {
-  return templates;
-}
-
-export async function getTemplate(
-  careerKey: string
-): Promise<CareerTemplate | null> {
-  return templates.find((t) => t.careerKey === careerKey) ?? null;
-}
-
-// ---- users ----
-
-export async function findUserByEmail(
-  email: string
-): Promise<StoredUser | null> {
-  for (const user of users.values()) {
-    if (user.email === email.toLowerCase()) return user;
-  }
-  return null;
-}
-
-export async function findUserById(id: string): Promise<StoredUser | null> {
-  return users.get(id) ?? null;
-}
-
-export async function createUser(input: {
-  email: string;
-  name: string;
-  salt: string;
-  passwordHash: string;
-}): Promise<StoredUser> {
-  const user: StoredUser = {
-    id: nextId(),
-    email: input.email.toLowerCase(),
-    name: input.name,
-    salt: input.salt,
-    passwordHash: input.passwordHash,
-  };
-  users.set(user.id, user);
-  return user;
-}
-
-// ---- profile ----
-
-export async function getProfile(
-  userId: string
-): Promise<StoredProfile | null> {
-  return profiles.get(userId) ?? null;
+export async function getProfile(userId: string) {
+  return db.profile.findUnique({ where: { userId } });
 }
 
 export async function saveProfile(
   userId: string,
-  profile: StoredProfile
-): Promise<void> {
-  profiles.set(userId, profile);
-}
-
-// ---- skills ----
-
-export async function listSkills(userId: string): Promise<StoredSkill[]> {
-  return skills.get(userId) ?? [];
-}
-
-export async function replaceSkills(
-  userId: string,
-  input: SkillInput[]
-): Promise<void> {
-  skills.set(
-    userId,
-    input.map((skill) => ({
-      name: skill.name,
-      category: skill.category,
-      selfLevel: skill.selfLevel,
-      assessedLevel: null,
-    }))
-  );
-}
-
-export async function setAssessedLevels(
-  userId: string,
-  levels: Record<string, SkillLevel>
-): Promise<void> {
-  const current = skills.get(userId);
-  if (!current) return;
-  for (const skill of current) {
-    const level = levels[skill.name.toLowerCase()];
-    if (typeof level === "number") skill.assessedLevel = level;
+  data: {
+    educationLevel?: string;
+    fieldOfStudy?: string;
+    bio?: string;
+    careerKeys?: string[];
   }
+) {
+  return db.profile.upsert({
+    where: { userId },
+    update: data,
+    create: { userId, ...data },
+  });
 }
 
-// ---- roadmaps ----
+// ── Skills ─────────────────────────────────────────────────────────────────
 
-export async function listRoadmaps(
-  userId: string
-): Promise<StoredRoadmap[]> {
-  return roadmaps.get(userId) ?? [];
+export async function getSkills(userId: string) {
+  return db.userSkill.findMany({ where: { userId } });
+}
+
+export async function saveSkills(
+  userId: string,
+  skills: { skillKey: string; level: number }[]
+) {
+  await db.userSkill.deleteMany({ where: { userId } });
+  if (skills.length === 0) return;
+  await db.userSkill.createMany({
+    data: skills.map((s) => ({ userId, skillKey: s.skillKey, level: s.level })),
+  });
+}
+
+// ── Assessment ─────────────────────────────────────────────────────────────
+
+export async function getAssessment(userId: string) {
+  return db.assessment.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function saveAssessment(
+  userId: string,
+  answers: Record<string, unknown>,
+  score: number
+) {
+  return db.assessment.create({
+    data: { userId, answers: answers as Parameters<typeof db.assessment.create>[0]["data"]["answers"], score },
+  });
+}
+
+// ── Roadmap ────────────────────────────────────────────────────────────────
+
+export async function getRoadmap(userId: string) {
+  return db.roadmap.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    include: { items: { orderBy: { order: "asc" } } },
+  });
 }
 
 export async function saveRoadmap(
   userId: string,
-  input: { careerKey: string; source: "local" | "bedrock"; steps: RoadmapStep[] }
-): Promise<StoredRoadmap> {
-  const existing = roadmaps.get(userId) ?? [];
-  const version =
-    existing
-      .filter((r) => r.careerKey === input.careerKey)
-      .reduce((max, r) => Math.max(max, r.version), 0) + 1;
-  const roadmap: StoredRoadmap = {
-    id: nextId(),
-    careerKey: input.careerKey,
-    version,
-    source: input.source,
-    steps: input.steps,
+  careerKey: string,
+  source: string,
+  steps: { title: string; description: string; type: string; url: string }[]
+) {
+  return db.roadmap.create({
+    data: {
+      userId,
+      careerKey,
+      source,
+      items: {
+        create: steps.map((s, i) => ({ ...s, order: i })),
+      },
+    },
+    include: { items: true },
+  });
+}
+
+export async function markRoadmapItemDone(itemId: string, done: boolean) {
+  return db.roadmapItem.update({ where: { id: itemId }, data: { done } });
+}
+
+// ── Career templates ───────────────────────────────────────────────────────
+
+export async function getCareerTemplates() {
+  const rows = await db.careerTemplate.findMany();
+  if (rows.length > 0) return rows;
+  // Seed default templates on first call
+  const defaults = [
+    { key: "frontend", title: "Frontend Developer",    skills: ["html","css","javascript","react","typescript","git"] },
+    { key: "backend",  title: "Backend Developer",     skills: ["python","nodejs","databases","apis","git","docker"] },
+    { key: "data",     title: "Data Scientist",        skills: ["python","statistics","ml","pandas","sql","visualization"] },
+    { key: "mobile",   title: "Mobile Developer",      skills: ["react-native","swift","kotlin","apis","git"] },
+    { key: "devops",   title: "DevOps Engineer",       skills: ["linux","docker","kubernetes","ci-cd","aws","terraform"] },
+    { key: "design",   title: "UI/UX Designer",        skills: ["figma","design-systems","user-research","prototyping","css"] },
+  ];
+  await db.careerTemplate.createMany({ data: defaults });
+  return db.careerTemplate.findMany();
+}
+
+// ── Documents ──────────────────────────────────────────────────────────────
+
+export async function getDocuments(userId: string) {
+  return db.document.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+}
+
+export async function createDocument(
+  userId: string,
+  doc: { name: string; s3Key: string; type: string; size: number }
+) {
+  return db.document.create({ data: { userId, ...doc } });
+}
+
+export async function deleteDocument(id: string, userId: string) {
+  return db.document.deleteMany({ where: { id, userId } });
+}
+
+// ── Legacy aliases (used by existing route files) ─────────────────────────
+
+export const listSkills = getSkills;
+export const replaceSkills = saveSkills;
+export const listTemplates = getCareerTemplates;
+export const listRoadmaps = async (userId: string) => {
+  const r = await getRoadmap(userId);
+  return r ? [r] : [];
+};
+
+export async function getTemplate(key: string): Promise<import("@/types").CareerTemplate | null> {
+  const templates = await getCareerTemplates();
+  const t = templates.find((x: { key: string }) => x.key === key);
+  if (!t) return null;
+  return {
+    careerKey: t.key,
+    title: t.title,
+    requiredSkills: t.skills.map((name: string) => ({
+      name,
+      category: "technical" as const,
+      minLevel: 3 as import("@/types").SkillLevel,
+      why: `Required for ${t.title}`,
+    })),
   };
-  existing.push(roadmap);
-  roadmaps.set(userId, existing);
-  return roadmap;
+}
+
+export async function setAssessedLevels(
+  userId: string,
+  levels: Record<string, number>
+) {
+  const existing = await getSkills(userId);
+  const updated = existing.map((s: { skillKey: string; level: number }) => ({
+    skillKey: s.skillKey,
+    level: levels[s.skillKey.toLowerCase()] ?? s.level,
+  }));
+  await saveSkills(userId, updated);
 }
 
 export async function updateStepStatus(
   userId: string,
   roadmapId: string,
-  stepNo: number,
-  status: RoadmapStep["status"]
-): Promise<boolean> {
-  const roadmap = (roadmaps.get(userId) ?? []).find(
-    (r) => r.id === roadmapId
-  );
+  itemId: string,
+  done: boolean
+) {
+  const roadmap = await db.roadmap.findFirst({ where: { id: roadmapId, userId } });
   if (!roadmap) return false;
-  const step = roadmap.steps.find((s) => s.stepNo === stepNo);
-  if (!step) return false;
-  step.status = status;
+  await markRoadmapItemDone(itemId, done);
   return true;
 }
+
+// Types for backward compatibility
+export type StoredUser   = { id: string; email: string; password: string; createdAt: Date };
+export type StoredSkill  = { skillKey: string; level: number };
+export type StoredProfile = {
+  educationLevel: string;
+  fieldOfStudy: string;
+  bio: string;
+  careerKeys: string[];
+};
+export type StoredRoadmap = {
+  id: string;
+  careerKey: string;
+  version: number;
+  source: string;
+  steps: unknown[];
+  items?: unknown[];
+};

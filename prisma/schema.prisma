@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  profile     Profile?
+  skills      UserSkill[]
+  roadmaps    Roadmap[]
+  documents   Document[]
+  assessments Assessment[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  educationLevel String   @default("")
+  fieldOfStudy   String   @default("")
+  bio            String   @default("")
+  careerKeys     String[] @default([])
+  updatedAt      DateTime @updatedAt
+}
+
+model UserSkill {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillKey  String
+  level     Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, skillKey])
+}
+
+model Assessment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers   Json     @default("{}")
+  score     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Roadmap {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerKey String
+  source    String        @default("local")
+  createdAt DateTime      @default(now())
+  items     RoadmapItem[]
+}
+
+model RoadmapItem {
+  id          String  @id @default(cuid())
+  roadmapId   String
+  roadmap     Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  title       String
+  description String  @default("")
+  type        String  @default("course")
+  url         String  @default("")
+  done        Boolean @default(false)
+  order       Int     @default(0)
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  s3Key     String
+  type      String
+  size      Int
+  createdAt DateTime @default(now())
+}
+
+model CareerTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  title     String
+  skills    String[] @default([])
+  createdAt DateTime @default(now())
+}

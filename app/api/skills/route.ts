@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { skillInputSchema } from "@/lib/validation/schemas";
 import { listSkills, replaceSkills } from "@/lib/data";
 import { jsonError, requireUserId } from "@/lib/api";
 
-const bodySchema = z.object({ skills: z.array(skillInputSchema).max(50) });
+const skillItemSchema = z.object({
+  skillKey: z.string().min(1).max(100),
+  level:    z.number().int().min(0).max(5),
+});
+
+const bodySchema = z.object({
+  skills: z.array(skillItemSchema).max(50),
+});
 
 export async function GET() {
   const guard = await requireUserId();

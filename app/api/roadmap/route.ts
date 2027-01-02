@@ -119,7 +119,6 @@ export async function GET() {
     history: roadmaps.map((r) => ({
       id: r.id,
       careerKey: r.careerKey,
-      version: r.version,
       source: r.source,
     })),
   });
@@ -145,18 +144,25 @@ export async function POST() {
     })) ?? null;
 
   const steps = ai?.steps ?? buildLocalSteps(careerTitle, gaps);
-  const roadmap = await saveRoadmap(guard.userId, {
-    careerKey: profile.careerKeys[0],
-    source: ai?.source ?? "local",
-    steps,
-  });
+  const stepsForDb = steps.map((s) => ({
+    title:       s.title,
+    description: s.detail.description,
+    type:        s.kind,
+    url:         s.detail.resource ?? "",
+  }));
+  const roadmap = await saveRoadmap(
+    guard.userId,
+    profile.careerKeys[0],
+    ai?.source ?? "local",
+    stepsForDb
+  );
   return Response.json({ roadmap });
 }
 
 const patchSchema = z.object({
   roadmapId: z.string().min(1),
-  stepNo: z.number().int().min(1),
-  status: z.enum(["todo", "doing", "done"]),
+  itemId:    z.string().min(1),
+  done:      z.boolean(),
 });
 
 export async function PATCH(request: Request) {
@@ -169,8 +175,8 @@ export async function PATCH(request: Request) {
   const ok = await updateStepStatus(
     guard.userId,
     parsed.data.roadmapId,
-    parsed.data.stepNo,
-    parsed.data.status
+    parsed.data.itemId,
+    parsed.data.done
   );
   if (!ok) return jsonError(404, "Step not found.");
   return Response.json({ ok: true });
