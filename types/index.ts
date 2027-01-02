@@ -40,6 +40,7 @@ export interface SkillGap {
 
 export interface RoadmapStep {
   stepNo: number;
+  itemId?: string;
   title: string;
   kind: RoadmapStepKind;
   status: RoadmapStepStatus;

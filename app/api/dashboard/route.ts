@@ -32,6 +32,7 @@ export async function GET() {
           id:        (latest as { id: string }).id,
           careerKey: (latest as { careerKey: string }).careerKey,
           source:    (latest as { source: string }).source,
+          version:   1,
           done,
           total,
           percent: total > 0 ? Math.round((done / total) * 100) : 0,

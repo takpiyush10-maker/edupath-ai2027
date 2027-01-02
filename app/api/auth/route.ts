@@ -36,7 +36,9 @@ export async function POST(request: Request) {
     if (exists) return jsonError(409, "That email already has an account.");
     const user = await createUser({ email: body.email, password: body.password });
     store.set(SESSION_COOKIE, user.id, {
-      httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7,
+      httpOnly: true, sameSite: "lax", path: "/",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 7,
     });
     return Response.json({ ok: true, userId: user.id });
   }
@@ -47,7 +49,9 @@ export async function POST(request: Request) {
   const ok = await verifyPassword(user.id, body.password);
   if (!ok) return jsonError(401, "Wrong email or password.");
   store.set(SESSION_COOKIE, user.id, {
-    httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7,
+    httpOnly: true, sameSite: "lax", path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 7,
   });
   return Response.json({ ok: true, userId: user.id });
 }

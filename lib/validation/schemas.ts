@@ -29,7 +29,7 @@ export const skillInputSchema = z.object({
 export const assessmentAnswerSchema = z.object({
   skillName: z.string().trim().min(1).max(80),
   questionId: z.string().min(1),
-  choiceIndex: z.number().int().min(0).max(9),
+  choiceIndex: z.number().int().min(0).max(3),
 });
 
 // Shape every Bedrock roadmap reply must match before it is stored.
