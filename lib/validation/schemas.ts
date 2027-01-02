@@ -17,7 +17,7 @@ export const profileSchema = z.object({
 });
 
 export const careerSchema = z.object({
-  careerKeys: z.array(z.string().trim().min(1).max(80)).min(1).max(3),
+  careerKeys: z.array(z.string().trim().min(1).max(80)).max(3),
 });
 
 export const skillInputSchema = z.object({
