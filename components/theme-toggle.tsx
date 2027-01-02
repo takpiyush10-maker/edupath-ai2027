@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState<boolean | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem("theme");
@@ -20,13 +20,35 @@ export function ThemeToggle() {
     localStorage.setItem("theme", next ? "dark" : "light");
   }
 
+  if (dark === null) return null;
+
   return (
     <button
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="rounded-lg border border-zinc-300 px-3 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700"
+      style={{
+        background: dark
+          ? "linear-gradient(135deg,#1e1e3a,#13131f)"
+          : "linear-gradient(135deg,#f8f9fc,#eef2ff)",
+        border: "1.5px solid var(--border)",
+        borderRadius: "9999px",
+        padding: "0.35rem 0.9rem",
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        fontSize: "0.82rem",
+        fontWeight: 600,
+        color: "var(--fg)",
+        boxShadow: "var(--shadow)",
+        transition: "all 0.2s",
+      }}
     >
-      {dark ? "☀️ Light" : "🌙 Dark"}
+      <span style={{ fontSize: "1rem", transition: "transform 0.3s", display: "inline-block",
+        transform: dark ? "rotate(0deg)" : "rotate(180deg)" }}>
+        {dark ? "🌙" : "☀️"}
+      </span>
+      {dark ? "Dark" : "Light"}
     </button>
   );
 }

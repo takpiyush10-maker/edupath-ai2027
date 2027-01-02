@@ -10,18 +10,44 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "EduPath AI",
-  description:
-    "Personalized learning roadmaps and skill-gap analysis for students.",
+  description: "Personalized learning roadmaps and skill-gap analysis for students.",
 };
+
+// Injected before React hydrates — prevents white flash on dark mode
+const themeScript = `
+(function(){
+  try {
+    var s = localStorage.getItem('theme');
+    var d = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (s === 'dark' || (!s && d)) document.documentElement.classList.add('dark');
+  } catch(e){}
+})();
+`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+      <head>
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        background: "var(--bg)",
+        color: "var(--fg)",
+      }}>
         <NavBar />
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-zinc-200 py-5 text-center text-xs text-zinc-400 dark:border-zinc-800">
-          EduPath AI © 2027 — local build
+        <main style={{ flex: 1 }}>{children}</main>
+        <footer style={{
+          borderTop: "1px solid var(--border)",
+          padding: "1.25rem 1.5rem",
+          textAlign: "center",
+          fontSize: "0.78rem",
+          color: "var(--fg-muted)",
+        }}>
+          EduPath AI © 2027 — Powered by Amazon Bedrock · Private by default
         </footer>
       </body>
     </html>

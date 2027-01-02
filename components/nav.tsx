@@ -6,10 +6,10 @@ import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const links = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/onboarding/profile", label: "Onboarding" },
-  { href: "/assistant", label: "Assistant" },
-  { href: "/documents", label: "Documents" },
+  { href: "/dashboard",          label: "Dashboard",  icon: "📊" },
+  { href: "/onboarding/profile", label: "Onboarding", icon: "🧭" },
+  { href: "/assistant",          label: "Assistant",  icon: "🤖" },
+  { href: "/documents",          label: "Documents",  icon: "📁" },
 ];
 
 export function NavBar() {
@@ -17,50 +17,154 @@ export function NavBar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200 bg-background/90 backdrop-blur-sm dark:border-zinc-800">
+    <header style={{
+      position: "sticky",
+      top: 0,
+      zIndex: 50,
+      background: "color-mix(in srgb, var(--bg-card) 85%, transparent)",
+      backdropFilter: "blur(16px)",
+      WebkitBackdropFilter: "blur(16px)",
+      borderBottom: "1px solid var(--border)",
+      boxShadow: "0 1px 0 0 var(--border)",
+    }}>
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3"
+        style={{
+          maxWidth: "1100px",
+          margin: "0 auto",
+          padding: "0 1.5rem",
+          height: "58px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "1rem",
+        }}
       >
-        <Link href="/" className="text-lg font-bold tracking-tight">
-          EduPath AI 🎓
+        {/* Logo */}
+        <Link href="/" style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          fontWeight: 800,
+          fontSize: "1.1rem",
+          letterSpacing: "-0.02em",
+          textDecoration: "none",
+          color: "var(--fg)",
+        }}>
+          <span style={{
+            width: 32, height: 32,
+            background: "linear-gradient(135deg, var(--accent), var(--accent-2))",
+            borderRadius: "8px",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "1rem",
+            boxShadow: "var(--shadow-md)",
+          }}>🎓</span>
+          <span className="gradient-text">EduPath AI</span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        {/* Desktop links */}
+        <ul style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.25rem",
+          listStyle: "none",
+          margin: 0,
+          padding: 0,
+        }} className="hidden sm:flex">
+          {links.map((link) => {
+            const active = pathname === link.href || pathname.startsWith(link.href + "/");
+            return (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    padding: "0.35rem 0.85rem",
+                    borderRadius: "9999px",
+                    fontSize: "0.85rem",
+                    fontWeight: active ? 600 : 500,
+                    color: active ? "var(--accent)" : "var(--fg-muted)",
+                    background: active
+                      ? "color-mix(in srgb, var(--accent) 12%, transparent)"
+                      : "transparent",
+                    border: active
+                      ? "1px solid color-mix(in srgb, var(--accent) 25%, transparent)"
+                      : "1px solid transparent",
+                    textDecoration: "none",
+                    transition: "all 0.18s",
+                  }}
+                >
+                  <span style={{ fontSize: "0.9rem" }}>{link.icon}</span>
+                  {link.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <ThemeToggle />
+          {/* Mobile burger */}
           <button
             aria-expanded={open}
             aria-label="Toggle menu"
             onClick={() => setOpen(!open)}
-            className="rounded-lg border border-zinc-300 px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden dark:border-zinc-700"
+            style={{
+              display: "none",
+              border: "1.5px solid var(--border)",
+              borderRadius: "8px",
+              padding: "0.3rem 0.6rem",
+              background: "transparent",
+              cursor: "pointer",
+              fontSize: "1rem",
+              color: "var(--fg)",
+            }}
+            className="sm:hidden"
           >
-            ☰
+            {open ? "✕" : "☰"}
           </button>
-
-          <ul
-            className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-2 border-b border-zinc-200 bg-background p-4 sm:static sm:flex sm:flex-row sm:items-center sm:gap-5 sm:border-0 sm:p-0 dark:border-zinc-800`}
-          >
-            {links.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={pathname === link.href ? "page" : undefined}
-                  className={`text-sm font-medium transition-colors hover:text-foreground ${
-                    pathname === link.href
-                      ? "text-foreground"
-                      : "text-zinc-500 dark:text-zinc-400"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <ThemeToggle />
-            </li>
-          </ul>
         </div>
       </nav>
+
+      {/* Mobile menu */}
+      {open && (
+        <div style={{
+          borderTop: "1px solid var(--border)",
+          background: "var(--bg-card)",
+          padding: "0.75rem 1.5rem 1rem",
+        }}>
+          {links.map((link) => {
+            const active = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "0.6rem 0.75rem",
+                  borderRadius: "10px",
+                  marginBottom: "2px",
+                  fontSize: "0.9rem",
+                  fontWeight: active ? 600 : 400,
+                  color: active ? "var(--accent)" : "var(--fg)",
+                  background: active ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent",
+                  textDecoration: "none",
+                }}
+              >
+                <span>{link.icon}</span>
+                {link.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </header>
   );
 }
